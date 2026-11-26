@@ -1,5 +1,869 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>熊猫数学冒险岛</title><style>*{box-sizing:border-box}body{margin:0;background:#fff8e8;color:#514638;font:17px system-ui,sans-serif}header{position:sticky;top:0;background:#fffdf4;padding:14px;display:flex;justify-content:space-between;align-items:center;z-index:2;box-shadow:0 2px 10px #0001}main{max-width:900px;margin:auto;padding:18px}button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:16px;padding:12px 20px;background:#397c58;color:white;font-weight:bold;box-shadow:0 4px #245a40}button:active{transform:translateY(3px);box-shadow:none}button.alt{background:#f4d58a;color:#624b29;box-shadow:0 4px #d4b46c}.hero{background:linear-gradient(#bce7dc,#e5f3c8);border-radius:30px;text-align:center;padding:35px 15px;position:relative;overflow:hidden}.panda{font-size:100px;animation:bob 2s infinite ease-in-out}@keyframes bob{50%{transform:translateY(-8px)}}h1{font-size:clamp(26px,5vw,42px);margin:8px}h2{margin-top:8px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:15px}.tile,.panel{background:white;border:2px solid #e8e1cd;border-radius:22px;padding:20px;box-shadow:0 5px #e8e1cd}.tile{text-align:center;cursor:pointer}.emoji{font-size:48px}.muted{font-size:13px;color:#786d5c}.nav{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}.bar{height:12px;background:#e8e1cd;border-radius:10px;overflow:hidden}.bar i{display:block;background:#68b482;height:100%;transition:width .3s}.answers{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0}.answers button{background:#f0f6e9;color:#375842;box-shadow:0 4px #c7dbc1;font-size:22px}.feedback{min-height:48px;margin:15px 0}.good{color:#267444}.bad{color:#ad542e}input{padding:12px;border:2px solid #c8d9bd;border-radius:12px;max-width:100%}.room{background:linear-gradient(#e0f0d8 70%,#e5c49b 70%);min-height:230px;border-radius:20px;text-align:center;padding:30px;font-size:65px}.small{font-size:14px}svg{max-width:100%;height:auto}.spark{animation:pop .5s}@keyframes pop{50%{transform:scale(1.15)}}footer{text-align:center;padding:25px;color:#887b65;font-size:12px}</style><header><b>🐼 数学冒险岛</b><span id="wallet"></span><button class="alt" onclick="home()">首页</button></header><main id="app"></main><footer>北师大版三年级上册 · 原创练习 · 本地存档</footer><script>
-const units=[['🛒','熊熊购物村','混合运算'],['🏔️','雪山探险队','测量（二）'],['🏫','神秘校园','记录我们的校园'],['🌾','丰收农场','大数加与减（二）'],['🏰','积木城堡','我们生活的空间（一）'],['🎡','几何游乐园','认识图形'],['👕','百变衣帽间','搭配中的学问'],['🎋','熊猫竹林','乘除法的应用（二）'],['🍓','甜甜水果街','认识小数'],['🎪','动物嘉年华','调查与记录'],['⏳','时间魔法屋','探索年月日的秘密'],['👑','黄金宝藏岛','总复习']];
-const fresh=()=>({coins:0,name:'团团',done:{},stats:{},wrong:[],items:[],fed:0});let s;try{s=JSON.parse(localStorage.getItem('pandaMathV1'))||fresh()}catch(e){s=fresh()}const app=document.querySelector('#app');function save(){try{localStorage.setItem('pandaMathV1',JSON.stringify(s))}catch(e){alert('浏览器无法保存进度，请使用普通浏览模式。')}document.querySelector('#wallet').textContent='🪙 '+s.coins}save();const r=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));function shuffle(a){return a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])}function nav(){return `<div class="nav"><button onclick="home()">🗺️ 地图</button><button class="alt" onclick="room()">🏠 小屋</button><button class="alt" onclick="shop()">🛍️ 商店</button><button class="alt" onclick="review()">📕 错题本</button><button class="alt" onclick="report()">📊 学习报告</button></div>`}function home(){app.innerHTML=`<section class="hero"><div class="panda">🐼</div><h1>熊猫数学冒险岛</h1><p>和${esc(s.name)}一起寻找数学宝藏！</p><button onclick="document.getElementById('maps').scrollIntoView({behavior:'smooth'})">开始冒险 ✨</button></section>${nav()}<h2 id="maps">🗺️ 我的冒险地图</h2><div class="grid">${units.map((u,i)=>`<div class="tile" role="button" tabindex="0" onclick="levels(${i})" onkeydown="if(event.key==='Enter')levels(${i})"><div class="emoji">${u[0]}</div><b>${u[1]}</b><p class="muted">${u[2]}</p><span>⭐ ${Object.keys(s.done).filter(k=>k.startsWith(i+'-')).length}/5</span></div>`).join('')}</div>`}function levels(u){app.innerHTML=`${nav()}<div class="panel"><h2>${units[u][0]} ${units[u][1]}</h2><p>${units[u][2]} · 每关5题</p><div class="grid">${['初次探索','基础练习','生活挑战','进阶解谜','终极挑战'].map((n,i)=>`<button class="alt" onclick="start(${u},${i})">${s.done[u+'-'+i]?'🏅':'⭐'} ${i+1}. ${n}</button>`).join('')}</div></div>`}function q(t,a,h,opts,visual=''){return {t,a:String(a),h,opts:opts?opts.map(String):null,visual}}function gen(u,l){let a=r(2,9),b=r(2,9),c=r(2,9),x=r(100,999),y=r(100,999);if(u===11)return gen(r(0,10),l);switch(u){case 0:return [()=>q(`${a} × ${b} + ${c} = ?`,a*b+c,'先乘后加'),()=>q(`(${a} + ${b}) × ${c} = ?`,(a+b)*c,'先算括号里的加法'),()=>q(`${a*b} ÷ ${a} + ${c} = ?`,b+c,'先除后加'),()=>q(`买${a}袋竹笋，每袋${b}元，付${a*b+c}元，应找回多少元？`,c,'总钱数减去商品总价')][r(0,l===0?1:3)]();case 1:return [()=>q(`${a}厘米 = 多少毫米？`,a*10,'1厘米=10毫米'),()=>q(`${a}米 = 多少分米？`,a*10,'1米=10分米'),()=>q(`${a}千米 = 多少米？`,a*1000,'1千米=1000米'),()=>q('测量铅笔长度，最合适的单位是？','厘米','想想铅笔有多长',['千米','厘米','米','吨'])][r(0,3)]();case 2:return r(0,1)?q(`校园小路长${a*10}米，另一条长${b*10}米，一共多少米？`,(a+b)*10,'两段长度相加'):q(`教室有${a}排桌子，每排${b}张，共多少张？`,a*b,'排数乘每排张数');case 3:if(l>1){x=r(1000,9000);y=r(1000,9000)}return r(0,1)?q(`${x} + ${y} = ?`,x+y,'相同数位对齐，满十进一'):q(`${Math.max(x,y)} − ${Math.min(x,y)} = ?`,Math.abs(x-y),'相同数位对齐，不够减就退一');case 4:return r(0,1)?q('从正上方观察一个正方体，看到的轮廓是什么？','正方形','想象从上往下看',['圆形','三角形','正方形','梯形']):q('从正上方观察一个竖直放置的圆柱，看到的轮廓是什么？','圆形','看圆柱的顶面',['圆形','正方形','三角形','长方形']);case 5:return r(0,1)?q('下面的图形有几个直角？',4,'长方形的四个角都是直角',[1,2,3,4],'<svg viewBox="0 0 200 100" width="220"><rect x="20" y="15" width="160" height="70" rx="0" fill="#c7e8d1" stroke="#397c58" stroke-width="3"/></svg>'):q('正方形的四条边有什么特点？','一样长','观察正方形的边',['一样长','都不一样长','只有两条相等','没有边']);case 6:return q(`有${a}件上衣和${b}条裤子，每次各选一件，共有多少种搭配？`,a*b,'每件上衣都能搭配每条裤子');case 7:return r(0,1)?q(`${r(12,49)} × ${a} = ?`,0,'') :q(`${a*b*10}根竹子平均分给${a}只熊猫，每只多少根？`,b*10,'总数除以份数');case 8:return r(0,1)?q(`${a}元${b}角，用小数表示是多少元？`,`${a}.${b}`,'角写在小数点后第一位'):q(`哪个数更大？`,`${a}.${Math.max(b,c)}`,'先比较整数部分，再比较十分位',[`${a}.${Math.max(b,c)}`,`${a-1}.${c}`,`${a-1}.${b}`,`${a}.${Math.max(b,c)-1}`]);case 9:return q(`动物调查：熊猫${a}只，小兔${b}只，小鸟${c}只，一共有多少只？`,a+b+c,'把三种动物的数量相加',null,`<div style="font-size:22px">🐼 ${'●'.repeat(a)}<br>🐰 ${'●'.repeat(b)}<br>🐦 ${'●'.repeat(c)}</div>`);case 10:return [()=>q('一年有几个月？',12,'从1月数到12月'),()=>q('平年的2月有多少天？',28,'平年2月28天，闰年29天'),()=>q('4月有多少天？',30,'4、6、9、11月有30天'),()=>q('下午3时用24时计时法表示是几时？',15,'下午3时加12时')][r(0,3)]()}}
-function make(u,l){let z=gen(u,l);if(z.h===''){let m=z.t.match(/\d+/g).map(Number);z.a=String(m[0]*m[1]);z.h='把两位数拆成整十数和个位数分别相乘，再相加'}return z}let game;function start(u,l){game={u,l,i:0,earned:0,first:0,retry:false,locked:false,qs:Array.from({length:5},()=>make(u,l))};draw()}function draw(){let g=game,z=g.qs[g.i];let opts=z.opts;if(!opts&&g.i%2===0&&Number.isFinite(+z.a)){let n=+z.a;opts=shuffle([...new Set([z.a,String(+(n+1).toFixed(1)),String(+(n+2).toFixed(1)),String(+(n+5).toFixed(1))])])}else if(opts)opts=shuffle([...new Set(opts)]);app.innerHTML=`<div class="panel"><button class="alt" onclick="levels(${g.u})">返回地图</button><h2>${units[g.u][0]} ${units[g.u][1]}</h2><div class="bar"><i style="width:${g.i/g.qs.length*100}%"></i></div><p>第 ${g.i+1}/${g.qs.length} 题 · 🪙 本关 ${g.earned}</p><div class="emoji">🐼</div><h2>${esc(z.t)}</h2>${z.visual||''}${opts?`<div class="answers">${opts.map(o=>`<button data-answer="${esc(o)}" onclick="answer(this.dataset.answer)">${esc(o)}</button>`).join('')}</div>`:`<input id="ans" inputmode="decimal" placeholder="输入答案" onkeydown="if(event.key==='Enter')answer(this.value)"><button onclick="answer(document.getElementById('ans').value)">提交</button>`}<div class="feedback" id="feedback" aria-live="polite"></div><button class="alt" id="hint" onclick="hint()">💡 熊猫提示</button><button id="next" hidden onclick="next()">继续冒险 →</button></div>`}function hint(){if(game.locked)return;game.retry=true;document.querySelector('#feedback').textContent='💡 '+game.qs[game.i].h}function answer(v){let g=game,z=g.qs[g.i];if(g.locked||!String(v).trim())return;let ok=String(v).trim()===z.a||(!isNaN(v)&&!isNaN(z.a)&&Number(v)===Number(z.a));let st=s.stats[g.u]||(s.stats[g.u]={total:0,correct:0});st.total++;if(ok){st.correct++;let n=g.retry?5:10;if(!g.retry)g.first++;g.earned+=n;s.coins+=n;g.locked=true;document.querySelector('#feedback').innerHTML=`<b class="good spark">🌟 答对啦！+${n}金币</b><p>${esc(z.h)}，答案：${esc(z.a)}</p>`;document.querySelector('#next').hidden=false;document.querySelector('#hint').hidden=true}else{g.retry=true;if(!s.wrong.some(w=>w.t===z.t))s.wrong.push({...z,u:g.u});document.querySelector('#feedback').innerHTML='<b class="bad">再试一次！</b> '+esc(z.h)}save()}function next(){let g=game;if(!g.locked)return;if(++g.i<g.qs.length){g.retry=false;g.locked=false;draw();return}let key=g.u+'-'+g.l;let bonus=g.review||s.done[key]?0:20;if(!g.review)s.done[key]=true;else bonus=0;s.coins+=bonus;save();app.innerHTML=`<div class="hero"><div class="panda">🏆</div><h1>冒险成功！</h1><h2>🪙 +${g.earned+bonus}</h2><p>独立答对 ${g.first}/${g.qs.length} 题</p><button onclick="${g.review?'review()':`levels(${g.u})`}">返回</button></div>`}
-const goods=[['🎋','竹笋',20],['🎩','探险帽',80],['🪴','小盆栽',100],['🛋️','软软沙发',150],['🦊','小狐狸伙伴',250],['🛸','宇宙飞船',500],['🏰','梦幻城堡',800]];function shop(){app.innerHTML=nav()+`<h2>金币商店</h2><div class="grid">${goods.map((v,i)=>`<div class="tile"><div class="emoji">${v[0]}</div><p>${v[1]}</p><button class="alt" onclick="buy(${i})">${i!==0&&s.items.includes(i)?'已拥有':'🪙 '+v[2]}</button></div>`).join('')}</div>`}function buy(i){if(i!==0&&s.items.includes(i))return;if(s.coins<goods[i][2]){alert('金币还不够，去冒险吧！');return}s.coins-=goods[i][2];if(i===0)s.fed++;else s.items.push(i);save();shop()}function room(){app.innerHTML=nav()+`<h2>我的熊猫小屋</h2><div class="room">🐼 ${s.items.map(i=>goods[i][0]).join(' ')}</div><p>伙伴：${esc(s.name)} · 吃过 ${s.fed} 根竹笋</p><input id="pet" maxlength="12" value="${esc(s.name)}"><button onclick="s.name=document.querySelector('#pet').value.trim()||'团团';save();room()">修改名字</button><p>🏅 已完成 ${Object.keys(s.done).length} 个关卡</p>`}function review(){app.innerHTML=nav()+`<h2>错题本（${s.wrong.length}）</h2>${s.wrong.length?'<button onclick="redo()">开始订正</button>':'<p>暂时没有错题，继续加油！</p>'}${s.wrong.map((z,i)=>`<div class="panel"><b>${esc(z.t)}</b><p>${esc(z.h)}</p><button class="alt" onclick="if(confirm('确认已掌握？')){s.wrong.splice(${i},1);save();review()}">标记已掌握</button></div>`).join('')}`}function redo(){let qs=s.wrong.slice(0,5);if(!qs.length)return;game={u:qs[0].u,l:0,i:0,earned:0,first:0,retry:false,locked:false,qs,review:true};draw()}function report(){app.innerHTML=nav()+`<h2>姐姐的学习报告</h2><p class="muted">仅记录本浏览器数据；正确率按每次提交计算。</p>${units.map((u,i)=>{let t=s.stats[i]||{total:0,correct:0},p=t.total?Math.round(t.correct/t.total*100):0;return `<div class="panel"><b>${u[2]}</b><p>${t.total} 次答题 · ${t.total?p+'%':'尚未练习'}</p><div class="bar"><i style="width:${p}%"></i></div></div>`}).join('')}<p><button onclick="backup()">导出存档</button> <button class="alt" onclick="document.querySelector('#restore').click()">导入存档</button><input hidden type="file" id="restore" accept=".json" onchange="restore(this)"></p>`}function backup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(s)],{type:'application/json'}));a.download='panda-save.json';a.click();URL.revokeObjectURL(a.href)}async function restore(el){try{let d=JSON.parse(await el.files[0].text());if(!Number.isFinite(d.coins)||d.coins<0||!Array.isArray(d.wrong)||!Array.isArray(d.items)||!d.done||!d.stats||typeof d.name!=='string'||d.items.some(i=>!Number.isInteger(i)||i<1||i>=goods.length))throw Error();if(confirm('覆盖当前存档？')){s=d;save();report()}}catch(e){alert('存档格式不正确')}}home();</script></html>
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>熊猫数学冒险岛</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:"Microsoft YaHei",sans-serif;
+ background:#f4f7e9;
+ color:#365743;
+}
+button,input{font:inherit}
+button{cursor:pointer;transition:.18s}
+button:hover{transform:translateY(-2px)}
+button:active{transform:scale(.97)}
+header{
+ background:#fff;
+ padding:15px 5%;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ flex-wrap:wrap;
+ gap:10px;
+ box-shadow:0 3px 15px #00000008;
+}
+.logo{font-size:20px;font-weight:bold}
+.coin{
+ background:#fff0b8;
+ color:#9b691b;
+ padding:10px 18px;
+ border-radius:30px;
+ font-weight:bold;
+}
+main{max-width:1100px;margin:auto;padding:20px}
+nav{
+ display:flex;
+ justify-content:center;
+ gap:10px;
+ flex-wrap:wrap;
+ margin:20px 0;
+}
+nav button{
+ border:0;
+ background:white;
+ color:#466b50;
+ padding:12px 18px;
+ border-radius:15px;
+ font-weight:bold;
+}
+.hero{
+ position:relative;
+ overflow:hidden;
+ background:linear-gradient(145deg,#dcefc5,#a9d9ad);
+ border-radius:30px;
+ padding:35px 20px;
+ text-align:center;
+ box-shadow:0 8px 0 #c2dcb7;
+}
+.hero h1{font-size:clamp(28px,5vw,48px);margin:10px}
+.hero p{line-height:1.8}
+.panda{
+ font-size:100px;
+ animation:bounce 3s ease-in-out infinite;
+}
+@keyframes bounce{
+ 0%,100%{transform:translateY(0)}
+ 50%{transform:translateY(-12px)}
+}
+.primary{
+ background:#548e61;
+ color:white;
+ border:0;
+ padding:15px 30px;
+ border-radius:16px;
+ font-weight:bold;
+ box-shadow:0 5px 0 #376b43;
+}
+.grid{
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+ gap:18px;
+ margin-top:25px;
+}
+.tile{
+ border:0;
+ border-radius:23px;
+ padding:22px 15px;
+ text-align:center;
+ color:#365743;
+ box-shadow:0 5px 0 #00000012;
+}
+.tile .emoji{font-size:54px}
+.tile h3{margin:12px 0 6px}
+.tile p{font-size:14px}
+.panel{
+ background:white;
+ border-radius:24px;
+ padding:25px;
+ margin:20px auto;
+ box-shadow:0 5px 20px #00000008;
+}
+.center{text-align:center}
+.muted{color:#829287;font-size:14px}
+.progress{
+ height:13px;
+ background:#e8ede4;
+ border-radius:20px;
+ overflow:hidden;
+ margin:20px 0;
+}
+.progress div{
+ height:100%;
+ background:#77b986;
+ transition:width .3s;
+}
+.question{
+ font-size:clamp(23px,4vw,32px);
+ line-height:1.7;
+ margin:25px 0;
+}
+.answers{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:15px;
+}
+.answer{
+ background:#f4f8ef;
+ border:2px solid #dce9d5;
+ border-radius:18px;
+ padding:20px 8px;
+ color:#365743;
+ font-size:22px;
+ font-weight:bold;
+}
+.answer.good{background:#bde8bf;border-color:#67ad70}
+.answer.bad{background:#ffe0da;border-color:#dc8c7b}
+.feedback{
+ min-height:40px;
+ margin:20px 0;
+ line-height:1.8;
+}
+.secondary{
+ border:1px solid #cbdcc8;
+ color:#466b50;
+ background:white;
+ border-radius:12px;
+ padding:12px 20px;
+ margin:5px;
+}
+input{
+ width:100%;
+ max-width:300px;
+ border:2px solid #d5e4d0;
+ border-radius:12px;
+ padding:15px;
+ text-align:center;
+}
+.stat{
+ padding:18px;
+ background:#f4f8ef;
+ border-radius:18px;
+ text-align:center;
+}
+.stat strong{font-size:30px}
+.shopitem{
+ background:#fff9e8;
+ border-radius:20px;
+ padding:20px;
+ text-align:center;
+}
+.shopitem .emoji{font-size:55px}
+.record{
+ padding:15px 0;
+ border-bottom:1px solid #e5ece2;
+ line-height:1.8;
+}
+.toast{
+ position:fixed;
+ bottom:30px;
+ left:50%;
+ transform:translateX(-50%);
+ background:#365743;
+ color:white;
+ padding:14px 24px;
+ border-radius:30px;
+ z-index:100;
+ text-align:center;
+ max-width:90%;
+}
+.room{
+ background:linear-gradient(#d9edfa 65%,#c6dfaa 65%);
+ border:5px solid white;
+ border-radius:25px;
+ min-height:250px;
+ padding:25px;
+ text-align:center;
+ font-size:45px;
+}
+footer{
+ text-align:center;
+ color:#8b9b88;
+ padding:25px;
+ font-size:13px;
+}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">🐼 熊猫数学冒险岛</div>
+ <div class="coin">🪙 <span id="coinCount">0</span> 金币</div>
+</header>
+
+<main>
+<nav>
+ <button onclick="home()">🏠 首页</button>
+ <button onclick="maps()">🗺️ 冒险地图</button>
+ <button onclick="shop()">🛒 商店</button>
+ <button onclick="pet()">🐼 我的家园</button>
+ <button onclick="wrongBook()">📕 错题本</button>
+ <button onclick="report()">📊 学习报告</button>
+</nav>
+<div id="app">
+ <div class="hero">
+ <div class="panda">🐼</div>
+ <h1>熊猫数学冒险岛</h1>
+ <p>欢迎来到数学世界！</p>
+ <button class="primary" onclick="maps()">开始冒险</button>
+ </div>
+</div>
+</main>
+
+<footer>北师大版三年级上册 · 快乐学习 · 勇敢探索</footer>
+
+<script>
+const units=[
+ ["🛒","熊熊购物村","混合运算","#ffe6bc"],
+ ["🏔️","雪山探险队","测量（二）","#dcecfb"],
+ ["🏫","神秘校园","记录我们的校园","#f5e1ef"],
+ ["🌾","丰收农场","大数加与减（二）","#f9edb8"],
+ ["🏰","积木城堡","我们生活的空间（一）","#e4dff8"],
+ ["🎡","几何游乐园","认识图形","#fbdde0"],
+ ["👕","百变衣帽间","搭配中的学问","#e2e8fb"],
+ ["🎋","熊猫竹林","乘除法的应用（二）","#d7edc6"],
+ ["🍓","甜甜水果街","认识小数","#f9d8d8"],
+ ["🎪","动物嘉年华","调查与记录","#ffebcb"],
+ ["⏳","时间魔法屋","探索年月日的秘密","#d9ecec"],
+ ["👑","黄金宝藏岛","总复习","#f9e2a4"]
+];
+
+const goods=[
+ ["🎋","鲜嫩竹笋",20],
+ ["🎩","探险帽",80],
+ ["🪴","绿色盆栽",100],
+ ["🛋️","软软沙发",150],
+ ["🦊","狐狸伙伴",250],
+ ["🛸","宇宙飞船",500],
+ ["🏰","梦幻城堡",800],
+ ["👑","黄金皇冠",1000]
+];
+
+const defaults={
+ coins:0,
+ name:"团团",
+ done:{},
+ stats:{},
+ wrong:[],
+ items:[],
+ fed:0,
+ total:0,
+ correct:0
+};
+
+let state;
+try{
+ state=Object.assign({},defaults,
+ JSON.parse(localStorage.getItem("pandaMathV11")||"{}"));
+}catch(e){
+ state=Object.assign({},defaults);
+}
+
+const app=document.getElementById("app");
+let game=null;
+let toastTimer;
+
+function save(){
+ try{
+ localStorage.setItem("pandaMathV11",JSON.stringify(state));
+ }catch(e){}
+ document.getElementById("coinCount").textContent=state.coins;
+}
+
+function esc(s){
+ return String(s).replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",
+ '"':"&quot;","'":"&#39;"
+ })[c]);
+}
+
+function show(html){
+ app.innerHTML=html;
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function toast(text){
+ const old=document.querySelector(".toast");
+ if(old)old.remove();
+ clearTimeout(toastTimer);
+ const el=document.createElement("div");
+ el.className="toast";
+ el.textContent=text;
+ document.body.appendChild(el);
+ toastTimer=setTimeout(()=>el.remove(),2200);
+}
+
+function rand(a,b){
+ return Math.floor(Math.random()*(b-a+1))+a;
+}
+
+function pick(arr){
+ return arr[rand(0,arr.length-1)];
+}
+
+function shuffle(arr){
+ const a=arr.slice();
+ for(let i=a.length-1;i>0;i--){
+ const j=rand(0,i);
+ [a[i],a[j]]=[a[j],a[i]];
+ }
+ return a;
+}
+
+function home(){
+ show(`
+ <div class="hero">
+ <div style="font-size:30px">☁️　🌈　☁️</div>
+ <div class="panda">🐼</div>
+ <h1>熊猫数学冒险岛</h1>
+ <p>你好，小小冒险家！<br>
+ 和${esc(state.name)}一起解开数学谜题，<br>
+ 收集金币，建设属于自己的家园！</p>
+ <button class="primary" onclick="maps()">🚩 开始冒险</button>
+ <p>🌳　🎋　🌼　🎋　🌳</p>
+ </div>
+ <div class="grid">
+ <div class="stat">🪙<br><strong>${state.coins}</strong><br>我的金币</div>
+ <div class="stat">🏆<br><strong>${Object.keys(state.done).length}/60</strong><br>已通关</div>
+ <div class="stat">⭐<br><strong>${state.correct}</strong><br>累计答对</div>
+ </div>`);
+}
+
+function maps(){
+ show(`<h2>🗺️ 选择你的冒险地图</h2>
+ <p class="muted">北师大版三年级上册 · 12个冒险区域</p>
+ <div class="grid">
+ ${units.map((u,i)=>`
+ <button class="tile" style="background:${u[3]}"
+ onclick="levels(${i})">
+ <div class="emoji">${u[0]}</div>
+ <h3>${u[1]}</h3>
+ <p>${u[2]}</p>
+ <p>🏅 ${Object.keys(state.done).filter(k=>k.startsWith(i+"-")).length}/5</p>
+ </button>`).join("")}
+ </div>`);
+}
+
+function levels(u){
+ const names=["新手村","小小探险家","进阶勇士","解谜大师","终极挑战"];
+ show(`<button class="secondary" onclick="maps()">← 返回地图</button>
+ <div class="hero" style="background:${units[u][3]}">
+ <div style="font-size:75px">${units[u][0]}</div>
+ <h1>${units[u][1]}</h1>
+ <p>${units[u][2]}</p>
+ </div>
+ <div class="grid">
+ ${names.map((n,i)=>`
+ <button class="tile" style="background:#fff"
+ onclick="start(${u},${i})">
+ <div class="emoji">${state.done[u+"-"+i]?"🏆":"⭐"}</div>
+ <h3>第${i+1}关</h3>
+ <p>${n}</p>
+ <p>${state.done[u+"-"+i]?"已通关 · 可以复习":"点击挑战"}</p>
+ </button>`).join("")}
+ </div>`);
+}
+
+function numeric(q,a,h,e){
+ const options=[a];
+ let step=Math.abs(a)>=100?10:1;
+ while(options.length<4){
+ let n=Number((a+rand(-8,8)*step).toFixed(2));
+ if(n>=0&&!options.includes(n))options.push(n);
+ }
+ return {q,a:String(a),h,e,
+ opts:shuffle(options).map(String)};
+}
+
+function fixed(q,a,opts,h,e){
+ return {q,a:String(a),opts:shuffle(opts.map(String)),h,e};
+}
+
+function gen(u,l){
+ let a,b,c,d,n;
+ if(u===11)return gen(rand(0,10),l);
+ switch(u){
+
+ case 0:
+ a=rand(2,9);b=rand(2,9);c=rand(2,20);
+ if(l>=2){
+ return numeric(
+ `小熊买了${a}袋竹笋，每袋${b}元，又买了一本${c}元的书。一共花多少元？`,
+ a*b+c,"先算乘法，再算加法。",
+ `${a}×${b}+${c}=${a*b+c}`);
+ }
+ n=rand(0,2);
+ if(n===0)return numeric(
+ `${a} × ${b} + ${c} = ?`,
+ a*b+c,"先乘后加。",`${a*b}+${c}=${a*b+c}`);
+ if(n===1)return numeric(
+ `(${a} + ${b}) × ${c} = ?`,
+ (a+b)*c,"先算括号里面。",`${a+b}×${c}=${(a+b)*c}`);
+ return numeric(
+ `${a*b} ÷ ${b} + ${c} = ?`,
+ a+c,"先除后加。",`${a}+${c}=${a+c}`);
+
+ case 1:
+ a=rand(1,20);
+ n=rand(0,3);
+ if(n===0)return numeric(
+ `${a}厘米等于多少毫米？`,a*10,
+ "1厘米=10毫米。",`${a}×10=${a*10}毫米`);
+ if(n===1)return numeric(
+ `${a}米等于多少分米？`,a*10,
+ "1米=10分米。",`${a*10}分米`);
+ if(n===2)return numeric(
+ `${a}千米等于多少米？`,a*1000,
+ "1千米=1000米。",`${a*1000}米`);
+ return fixed(
+ "测量一支铅笔的长度，最适合用什么单位？",
+ "厘米",["厘米","千米","吨","小时"],
+ "想一想铅笔有多长。","铅笔长度通常用厘米表示。");
+
+ case 2:
+ a=rand(10,40);b=rand(2,8);
+ return numeric(
+ `校园里有${b}排树，每排${a}棵。一共有多少棵树？`,
+ a*b,"每排数量乘排数。",`${a}×${b}=${a*b}棵`);
+
+ case 3:
+ a=rand(100,l>=3?9000:999);
+ b=rand(100,l>=3?9000:999);
+ if(rand(0,1)){
+ return numeric(
+ `${a} + ${b} = ?`,a+b,
+ "相同数位对齐，从个位算起。",`${a}+${b}=${a+b}`);
+ }
+ c=Math.max(a,b);d=Math.min(a,b);
+ return numeric(
+ `${c} - ${d} = ?`,c-d,
+ "不够减时向前一位借1。",`${c}-${d}=${c-d}`);
+
+ case 4:
+ n=rand(0,2);
+ if(n===0)return fixed(
+ "一个正方体从正面看，通常看到什么图形？",
+ "正方形",["正方形","圆形","三角形","五边形"],
+ "想一想骰子的一个面。","正方体的每个面都是正方形。");
+ if(n===1)return fixed(
+ "从不同方向观察同一个物体，看到的形状一定相同吗？",
+ "不一定",["一定相同","不一定","一定不同","无法观察"],
+ "试着从上面和侧面看一个杯子。",
+ "观察位置不同，看到的形状可能不同。");
+ return fixed(
+ "从正上方看直立的圆柱，看到什么图形？",
+ "圆形",["圆形","三角形","正方形","梯形"],
+ "想一想圆柱的上底面。","圆柱的底面是圆形。");
+
+ case 5:
+ n=rand(0,2);
+ if(n===0)return numeric(
+ "一个长方形有几个直角？",4,
+ "观察长方形的四个角。","长方形的四个角都是直角。");
+ if(n===1)return fixed(
+ "比直角小的角叫什么？",
+ "锐角",["锐角","钝角","直角","平角"],
+ "想一想比90度小的角。","比直角小的角叫锐角。");
+ return fixed(
+ "下面哪个图形的四条边都相等，四个角都是直角？",
+ "正方形",["正方形","三角形","圆形","梯形"],
+ "同时满足边和角的条件。","正方形符合这两个条件。");
+
+ case 6:
+ a=rand(2,5);b=rand(2,5);
+ return numeric(
+ `小熊有${a}件上衣和${b}条裤子，每次各选一件，有多少种搭配？`,
+ a*b,"每件上衣都可以搭配每条裤子。",
+ `${a}×${b}=${a*b}种`);
+
+ case 7:
+ a=rand(2,9);b=rand(11,l>=3?99:30);
+ if(rand(0,1))return numeric(
+ `${a}只熊猫，每只需要${b}根竹子，一共需要多少根？`,
+ a*b,"每份数乘份数。",`${a}×${b}=${a*b}根`);
+ return numeric(
+ `${a*b}根竹子平均分给${a}只熊猫，每只分多少根？`,
+ b,"平均分用除法。",`${a*b}÷${a}=${b}根`);
+
+ case 8:
+ a=rand(11,99);b=rand(11,99);
+ if(rand(0,1))return numeric(
+ `一盒牛奶${(a/10).toFixed(1)}元，一个面包${(b/10).toFixed(1)}元，一共多少元？`,
+ (a+b)/10,"小数点对齐后相加。",
+ `${(a/10).toFixed(1)}+${(b/10).toFixed(1)}=${(a+b)/10}`);
+ return fixed(
+ `${(a/10).toFixed(1)}和${(b/10).toFixed(1)}相比，应该填什么符号？`,
+ a>b?">":a<b?"<":"=",
+ [">","<","="],"先比较整数部分，再比较小数部分。",
+ `${(a/10).toFixed(1)} ${a>b?">":a<b?"<":"="} ${(b/10).toFixed(1)}`);
+
+ case 9:
+ a=rand(5,20);b=rand(5,20);c=rand(5,20);
+ return numeric(
+ `喜欢苹果的有${a}人，喜欢香蕉的有${b}人，喜欢梨的有${c}人。每人只选一种，共调查了多少人？`,
+ a+b+c,"把三种水果的人数加起来。",
+ `${a}+${b}+${c}=${a+b+c}人`);
+
+ case 10:
+ n=rand(0,3);
+ if(n===0)return numeric(
+ "平年2月有多少天？",28,
+ "平年和闰年的2月不同。","平年2月有28天。");
+ if(n===1)return numeric(
+ "闰年全年有多少天？",366,
+ "比平年多一天。","闰年有366天。");
+ if(n===2){
+ a=pick([1,3,5,7,8,10,12]);
+ return numeric(`${a}月有多少天？`,31,
+ "想一想哪些月份是大月。","大月有31天。");
+ }
+ return numeric("一年有多少个月？",12,
+ "从1月数到12月。","一年有12个月。");
+
+ default:return numeric("8×7=?",56,"使用乘法口诀。","七八五十六。");
+ }
+}
+
+function start(u,l){
+ game={
+ u,l,i:0,coins:0,first:0,
+ questions:Array.from({length:5},()=>gen(u,l)),
+ tried:false,hinted:false,solved:false
+ };
+ renderQuestion();
+}
+
+function renderQuestion(){
+ const q=game.questions[game.i];
+ show(`
+ <div class="panel">
+ <button class="secondary" onclick="levels(${game.u})">← 退出关卡</button>
+ <h3>${units[game.u][0]} ${units[game.u][1]} · 第${game.l+1}关</h3>
+ <div class="progress"><div style="width:${game.i/5*100}%"></div></div>
+ <p class="muted">第${game.i+1}/5题　　🪙 本关获得 ${game.coins}</p>
+ <div class="center" style="font-size:65px">🐼</div>
+ <div class="center muted">小熊猫正在等待你的帮助！</div>
+ <div class="question center">${esc(q.q)}</div>
+ ${game.l>=3&&!isNaN(Number(q.a))?
+ `<div class="center">
+ <input id="fill" type="number" step="any" placeholder="输入答案">
+ <p><button class="primary" onclick="fillAnswer()">确认答案</button></p>
+ </div>`:
+ `<div class="answers">
+ ${q.opts.map((x,i)=>`<button class="answer" id="ans${i}" onclick="choose(${i})">${esc(x)}</button>`).join("")}
+ </div>`}
+ <div id="feedback" class="feedback center"></div>
+ <div class="center">
+ <button class="secondary" id="hintBtn" onclick="hint()">💡 熊猫提示</button>
+ <button class="primary" id="nextBtn" style="display:none" onclick="next()">继续冒险 →</button>
+ </div>
+ </div>`);
+}
+
+function choose(i){
+ answer(game.questions[game.i].opts[i],
+ document.getElementById("ans"+i));
+}
+
+function fillAnswer(){
+ const el=document.getElementById("fill");
+ if(el.value.trim()==="")return;
+ answer(String(Number(el.value)),null);
+}
+
+function hint(){
+ if(game.solved)return;
+ game.hinted=true;
+ document.getElementById("feedback").textContent=
+ "💡 "+game.questions[game.i].h;
+}
+
+function answer(value,el){
+ if(game.solved)return;
+ const q=game.questions[game.i];
+ const ok=String(value)===String(q.a);
+ if(!state.stats[game.u]){
+ state.stats[game.u]={total:0,correct:0};
+ }
+ const s=state.stats[game.u];
+
+ if(!game.tried){
+ state.total++;
+ s.total++;
+ if(ok){
+ state.correct++;
+ s.correct++;
+ game.first++;
+ }
+ }
+
+ if(ok){
+ game.solved=true;
+ const reward=game.tried||game.hinted?5:10;
+ game.coins+=reward;
+ state.coins+=reward;
+ if(el)el.classList.add("good");
+ document.getElementById("feedback").textContent=
+ "🎉 答对啦！+"+reward+"金币！ "+q.e;
+ document.getElementById("hintBtn").style.display="none";
+ document.getElementById("nextBtn").style.display="inline-block";
+ toast("🪙 金币 +"+reward);
+ }else{
+ if(el)el.classList.add("bad");
+ if(!game.tried){
+ state.wrong.unshift({
+ u:game.u,q:q.q,a:q.a,h:q.h,e:q.e
+ });
+ state.wrong=state.wrong.slice(0,300);
+ }
+ game.tried=true;
+ document.getElementById("feedback").textContent=
+ "🌱 再想一想！"+q.h;
+ }
+ save();
+}
+
+function next(){
+ if(!game.solved)return;
+ game.i++;
+ if(game.i>=5){
+ finish();
+ return;
+ }
+ game.tried=false;
+ game.hinted=false;
+ game.solved=false;
+ renderQuestion();
+}
+
+function finish(){
+ const key=game.u+"-"+game.l;
+ let bonus=0;
+ if(!state.done[key]){
+ state.done[key]=true;
+ bonus=20;
+ state.coins+=bonus;
+ }
+ save();
+ show(`<div class="panel center">
+ <div style="font-size:95px">🏆</div>
+ <h1>闯关成功！</h1>
+ <h2>${"⭐".repeat(Math.max(1,Math.ceil(game.first/2)))}</h2>
+ <p>首次答对 ${game.first}/5 道题</p>
+ <h2>🪙 获得 ${game.coins+bonus} 金币</h2>
+ <p>每一次认真思考，都值得奖励！</p>
+ <button class="primary" onclick="levels(${game.u})">继续挑战</button>
+ <button class="secondary" onclick="shop()">去金币商店</button>
+ </div>`);
+}
+
+function shop(){
+ show(`<h2>🛒 熊猫金币商店</h2>
+ <p>用努力获得的金币兑换喜欢的物品！</p>
+ <div class="grid">
+ ${goods.map((g,i)=>`
+ <div class="shopitem">
+ <div class="emoji">${g[0]}</div>
+ <h3>${g[1]}</h3>
+ <p>🪙 ${g[2]}</p>
+ <button class="primary" onclick="buy(${i})">
+ ${state.items.includes(i)&&i!==0?"已拥有":"兑换"}
+ </button>
+ </div>`).join("")}
+ </div>`);
+}
+
+function buy(i){
+ if(i!==0&&state.items.includes(i)){
+ toast("已经拥有这件物品啦！");
+ return;
+ }
+ if(state.coins<goods[i][2]){
+ toast("金币还不够，继续冒险吧！");
+ return;
+ }
+ state.coins-=goods[i][2];
+ state.items.push(i);
+ save();
+ toast("成功兑换"+goods[i][1]+"！");
+ shop();
+}
+
+function pet(){
+ show(`<div class="panel center">
+ <h2>🏠 我的熊猫家园</h2>
+ <div class="room">
+ <div>☁️　☀️　☁️</div>
+ <div class="panda">🐼</div>
+ <div>${state.items.filter(i=>i!==0).map(i=>goods[i][0]).join(" ")||"🌼　🎋　🌼"}</div>
+ </div>
+ <h2>${esc(state.name)}</h2>
+ <p>❤️ 已经喂食 ${state.fed} 次</p>
+ <input id="petName" maxlength="12" value="${esc(state.name)}">
+ <p><button class="secondary" onclick="renamePet()">修改名字</button>
+ <button class="primary" onclick="feed()">🎋 喂竹笋</button></p>
+ <p>剩余竹笋：${state.items.filter(i=>i===0).length}根</p>
+ <button class="secondary" onclick="shop()">购买装饰</button>
+ </div>`);
+}
+
+function renamePet(){
+ const n=document.getElementById("petName").value.trim();
+ if(n)state.name=n;
+ save();
+ pet();
+}
+
+function feed(){
+ const i=state.items.indexOf(0);
+ if(i===-1){
+ toast("先去商店购买竹笋吧！");
+ return;
+ }
+ state.items.splice(i,1);
+ state.fed++;
+ save();
+ toast("🐼 真好吃！谢谢你！");
+ pet();
+}
+
+function wrongBook(){
+ show(`<div class="panel">
+ <h2>📕 我的错题本</h2>
+ <p>错题是帮助我们进步的小伙伴。</p>
+ ${state.wrong.length===0?"<p>暂时没有错题，继续加油！</p>":
+ state.wrong.map((w,i)=>`
+ <div class="record">
+ <small>${units[w.u][2]}</small>
+ <h3>${esc(w.q)}</h3>
+ <details><summary>查看答案和讲解</summary>
+ <p>正确答案：${esc(w.a)}</p>
+ <p>${esc(w.e)}</p></details>
+ <button class="secondary" onclick="retry(${i})">重新练习</button>
+ </div>`).join("")}
+ </div>`);
+}
+
+function retry(i){
+ const w=state.wrong[i];
+ show(`<div class="panel center">
+ <h2>🌱 错题再挑战</h2>
+ <div class="question">${esc(w.q)}</div>
+ <input id="retryInput" placeholder="输入正确答案">
+ <p><button class="primary" onclick="checkRetry(${i})">提交答案</button></p>
+ <p>${esc(w.h)}</p>
+ <button class="secondary" onclick="wrongBook()">返回错题本</button>
+ </div>`);
+}
+
+function checkRetry(i){
+ const v=document.getElementById("retryInput").value.trim();
+ if(!v)return;
+ const a=state.wrong[i].a;
+ if(v===a||(!isNaN(Number(v))&&!isNaN(Number(a))&&Number(v)===Number(a))){
+ state.wrong.splice(i,1);
+ state.coins+=5;
+ save();
+ toast("订正成功！金币+5");
+ wrongBook();
+ }else{
+ toast("再认真想一想哦！");
+ }
+}
+
+function report(){
+ const rate=state.total?
+ Math.round(state.correct/state.total*100):0;
+ show(`<h2>📊 学习报告</h2>
+ <div class="grid">
+ <div class="stat">累计答题<br><strong>${state.total}</strong></div>
+ <div class="stat">首次正确率<br><strong>${rate}%</strong></div>
+ <div class="stat">通关数量<br><strong>${Object.keys(state.done).length}/60</strong></div>
+ <div class="stat">待订正错题<br><strong>${state.wrong.length}</strong></div>
+ </div>
+ <div class="panel">
+ <h3>各单元学习情况</h3>
+ ${units.map((u,i)=>{
+ const s=state.stats[i]||{total:0,correct:0};
+ const p=s.total?Math.round(s.correct/s.total*100):0;
+ return `<div class="record">
+ ${u[0]} ${u[2]}
+ <span style="float:right">${s.total?p+"%":"未练习"}</span>
+ <div class="progress"><div style="width:${p}%"></div></div>
+ 已练习${s.total}题
+ </div>`;
+ }).join("")}
+ </div>
+ <div class="panel">
+ <h3>💾 学习存档</h3>
+ <p>数据保存在当前浏览器，可以导出备份。</p>
+ <button class="secondary" onclick="exportSave()">导出存档</button>
+ <button class="secondary" onclick="document.getElementById('importFile').click()">导入存档</button>
+ <input type="file" id="importFile" accept=".json" style="display:none" onchange="importSave(event)">
+ </div>`);
+}
+
+function exportSave(){
+ const blob=new Blob([JSON.stringify(state)],{type:"application/json"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="panda-math-save.json";
+ a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function importSave(event){
+ const file=event.target.files[0];
+ if(!file)return;
+ const reader=new FileReader();
+ reader.onload=function(){
+ try{
+ const data=JSON.parse(reader.result);
+ if(typeof data.coins!=="number"||
+ !Array.isArray(data.items)||
+ !Array.isArray(data.wrong)||
+ typeof data.done!=="object"){
+ throw new Error("invalid");
+ }
+ if(!confirm("导入会覆盖当前存档，确定继续吗？"))return;
+ state=Object.assign({},defaults,data);
+ save();
+ report();
+ toast("存档导入成功！");
+ }catch(e){
+ toast("存档格式不正确！");
+ }
+ };
+ reader.readAsText(file);
+}
+
+save();
+home();
+</script>
+</body>
+</html>
